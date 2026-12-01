@@ -6,7 +6,7 @@
 //  [출력부]  lcd_ctrl + lcd_renderer (Text LCD)      scoreboard + seg8_ctrl (8자리 7세그)
 //            seg_font (1자리 7세그: 포탄 번호)        led_gauge (LED 8개: 파워)
 //            rgb_ctrl (Full color LED)                servo_ctrl (서보: 포신 각도)
-//            stepper_ctrl (스텝모터: 이벤트 룰렛)      piezo_ctrl (효과음)
+//            stepper_ctrl (스텝모터: 이벤트 룰렛)      piezo_ctrl (효과음) + bgm_ctrl (배경음악)
 //  [공통]    reset_gen, tick_gen(30 Hz 프레임 / 1 kHz), lfsr(난수)
 //
 //  모든 모듈이 같은 clk 하나로 돌고, 느린 동작은 tick 펄스(enable)로 맞춰요.
@@ -210,9 +210,19 @@ module fortress_top #(
         .sensor(step_sensor), .busy(roul_busy_m), .sector_tick(roul_tick_m), .coil(step_coil_m)
     );
 
+    wire sfx_piezo, sfx_active, bgm_piezo;
+
     piezo_ctrl #(.CLK_HZ(CLK_HZ)) u_piezo (
         .clk(clk), .rst(rst), .tick_ms(tick_ms), .enable(dip_s[6]),
         .sfx_req(sfx_req), .sfx_id(sfx_id), .charge_on(charge_on), .charge_pow(led_power),
-        .rnd(rnd), .piezo(piezo)
+        .rnd(rnd), .piezo(sfx_piezo), .active(sfx_active)
     );
+
+    bgm_ctrl #(.CLK_HZ(CLK_HZ)) u_bgm (
+        .clk(clk), .rst(rst), .st(st), .hp0(p0_disp), .hp1(p1_disp),
+        .sfx_active(sfx_active), .piezo(bgm_piezo)
+    );
+
+    // piezo 는 하나: 효과음이 배경음악보다 우선 (배경음악은 뒤에서 계속 진행). DIP7 OFF 면 둘 다 끔
+    assign piezo = sfx_active ? sfx_piezo : (dip_s[6] && bgm_piezo);
 endmodule

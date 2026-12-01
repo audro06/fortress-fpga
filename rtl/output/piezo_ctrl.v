@@ -14,7 +14,8 @@ module piezo_ctrl #(
     input  wire        charge_on,
     input  wire [3:0]  charge_pow,   // 1~8
     input  wire [15:0] rnd,
-    output reg         piezo
+    output reg         piezo,
+    output wire        active        // 효과음·충전음을 내는 중 (배경음악을 잠시 가림)
 );
     localparam integer US = CLK_HZ / 1_000_000;
 
@@ -77,6 +78,8 @@ module piezo_ctrl #(
     // 지금 낼 음의 반주기 (us). 0 = 무음
     wire [13:0] half_us = playing ? (e_noise ? noise_half : e_half)
                         : (charge_on ? charge_half : 14'd0);
+
+    assign active = playing || charge_on;
 
     reg [19:0] cnt;
     always @(posedge clk) begin

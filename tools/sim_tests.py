@@ -107,6 +107,36 @@ def test_piezo():
     print(f"piezo: 충전음 반주기 {half}us, TURN 반주기 {h1}/{h2}us 길이 {dur / 1000:.0f}ms, 음소거 확인")
 
 
+def test_bgm():
+    # 실제 속도는 너무 느려서 CLK_HZ 를 줄여 곡 길이·반복·곡 선택만 확인
+    hz = 4000
+    for mod, sec in (("bgm_theme", 67.7), ("bgm_aim", 30.0), ("bgm_crisis", 30.0)):
+        sim = Sim(mod, params={"CLK_HZ": hz})
+        sim.set("rst", 1); sim.clock(2); sim.set("rst", 0)
+        sim.set("start", 1); sim.clock(); sim.set("start", 0)
+        n = edges = last = 0
+        while sim.get("busy") and n < hz * 80:
+            sim.clock(); n += 1
+            v = sim.get("piezo")
+            edges += v != last
+            last = v
+        check(abs(n / hz - sec) < sec * 0.02 and edges > 100, f"{mod} 길이 {n / hz:.1f}초, 변화 {edges}번")
+        print(f"{mod}: {n / hz:.1f}초")
+    sim = Sim("bgm_ctrl", params={"CLK_HZ": hz})
+    sim.set("rst", 1); sim.clock(2); sim.set("rst", 0)
+
+    def run(st, hp0, hp1, sfx=0):
+        sim.set("st", ST.index(st)); sim.set("hp0", hp0); sim.set("hp1", hp1)
+        sim.set("sfx_active", sfx); sim.clock(20)
+        return tuple(sim.get(f"busy_{x}") for x in ("theme", "aim", "crisis"))
+    got = [run("TITLE", 50, 50), run("AIM", 50, 50), run("AIM", 20, 50), run("OVER", 0, 50, 1), run("OVER", 0, 50, 0)]
+    want = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 0, 0), (1, 0, 0)]
+    check(got == want, f"bgm_ctrl 곡 선택 {got}")
+    sim.clock(int(hz * 70))
+    check(not sim.get("busy_theme"), "게임 끝 주제가가 반복됨")
+    print("bgm_ctrl: 곡 선택·게임 끝 1회 재생 확인")
+
+
 def test_stepper():
     sim = Sim("stepper_ctrl")
     sim.set("rst", 1); sim.clock(2); sim.set("rst", 0)
@@ -615,7 +645,7 @@ def main():
     what = args[0] if args else "all"
     n = int(args[1]) if len(args) > 1 else 3
     if what in ("all", "units"):
-        test_trajectory(); test_servo(); test_piezo(); test_stepper(); test_lcd_ctrl(); test_keypad(); test_seg_font()
+        test_trajectory(); test_servo(); test_piezo(); test_bgm(); test_stepper(); test_lcd_ctrl(); test_keypad(); test_seg_font()
     if what in ("all", "setup"):
         test_setup()
     if what in ("all", "reset"):

@@ -27,7 +27,8 @@ fortress_top
 ├─ scoreboard ── seg8_ctrl ── seg_font                                     rtl/output
 ├─ seg_font (1자리)
 ├─ led_gauge, rgb_ctrl, servo_ctrl, stepper_ctrl
-└─ piezo_ctrl ── sfx_rom (자동 생성)
+├─ piezo_ctrl ── sfx_rom (자동 생성)
+└─ bgm_ctrl ── bgm_theme, bgm_aim, bgm_crisis (배경음악, 효과음이 우선)
 ```
 
 ## 메인 FSM (game_core)
