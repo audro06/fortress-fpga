@@ -556,7 +556,6 @@ module game_core (
 
             // ---- 룰렛 딸깍 소리
             if (roul_tick && st == ST_INTRO && ev_new && !ev_applied) play(SFX_ROUL);
-            if (fw_spawn) play(SFX_SPARK);
 
             // =========================================================
             // 1) 탄착 처리 2단계 (불 포탄 회복/역화, 흔들림, 소리)
